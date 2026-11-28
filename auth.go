@@ -237,9 +237,9 @@ type Auth struct {
 	emails           Emails
 	box              *secretbox.Box
 	// breach is nil when the breach check is disabled.
-	breach         breachChecker
-	orgRoles       rbac.Roles
-	appRoles       rbac.Roles
+	breach   breachChecker
+	orgRoles rbac.Roles
+	appRoles rbac.Roles
 	// appPerms are the permissions AppRoles name, sorted; see
 	// namedPermissions.
 	appPerms       []rbac.Permission

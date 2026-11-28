@@ -20,9 +20,9 @@ describe("CreateApiKeyForm", () => {
 
     const boxes = screen.getAllByRole("checkbox");
     expect(boxes).toHaveLength(1);
-    expect(screen.getByRole("checkbox", { name: "Take exports" })).toHaveValue(
-      "exports:read",
-    );
+    expect(
+      screen.getByRole("checkbox", { name: "Take exports" }),
+    ).toHaveAttribute("value", "exports:read");
     expect(screen.getByRole("button", { name: "Create key" })).toBeVisible();
   });
 
