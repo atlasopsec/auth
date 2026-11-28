@@ -1,4 +1,4 @@
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.6.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
 import { z } from "zod";
 
 export const userSchema = z.object({
@@ -51,6 +51,11 @@ export const meSchema = userSchema.extend({
 });
 
 export type Me = z.infer<typeof meSchema>;
+
+// GET /v1/users/me/permissions: the user's app permissions.
+export const permissionListSchema = z.object({
+  data: z.array(z.object({ name: z.string() })),
+});
 
 // GET /v1/sessions.
 export const sessionListSchema = z.object({

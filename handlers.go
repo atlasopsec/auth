@@ -46,6 +46,7 @@ func (a *Auth) Register(mux *http.ServeMux) {
 	a.registerTwoFactor(mux)
 	a.registerOAuth(mux)
 	mux.Handle("GET /v1/users/me", endpoint(a.duringSetup(http.HandlerFunc(a.me))))
+	mux.Handle("GET /v1/users/me/permissions", endpoint(a.Authenticated(http.HandlerFunc(a.myPermissions))))
 	mux.Handle("GET /v1/sessions", endpoint(a.Authenticated(http.HandlerFunc(a.listSessions))))
 	mux.Handle("DELETE /v1/sessions/current", endpoint(a.duringSetup(http.HandlerFunc(a.logOut))))
 	mux.Handle("DELETE /v1/sessions/{id}", endpoint(a.Authenticated(http.HandlerFunc(a.endSession))))

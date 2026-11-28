@@ -4,7 +4,7 @@ The web half of [`github.com/atlasopsec/auth`](../../README.md): the session coo
 
 It's a complete Next.js app so it can be run and tested, but projects **copy parts of it** into their own app rather than starting from it.
 
-**Template version 0.6.0**, for the auth module's `v1.5.0` and later; the API keys page needs `v1.13.0`. What changed between versions is in [CHANGELOG.md](CHANGELOG.md). Each copied file starts with a comment naming the version it came from.
+**Template version 0.7.0**, for the auth module's `v1.5.0` and later; the API keys page needs `v1.14.0`. What changed between versions is in [CHANGELOG.md](CHANGELOG.md). Each copied file starts with a comment naming the version it came from.
 
 ## What to copy
 
@@ -14,7 +14,7 @@ It's a complete Next.js app so it can be run and tested, but projects **copy par
 | `src/lib/env.ts`, `src/instrumentation.ts` | The settings below, checked when the server starts                                                                                                                      |
 | `src/lib/security-headers.ts`              | The security headers from the standard, sent on every response by `headers()` in `next.config.ts`. Copy that too                                                        |
 | `src/lib/api/`                             | The Go API client. It forwards the browser's IP and user agent, and checks responses with Zod                                                                           |
-| `src/lib/auth/`                            | Cookies, `getSession` and `requireSession`, the server actions, and the safe `next` check                                                                               |
+| `src/lib/auth/`                            | Cookies, `getSession`, `requireSession`, and `getPermissions`, the server actions, and the safe `next` check                                                            |
 | `src/components/auth/`                     | The forms. Restyle them freely                                                                                                                                          |
 | `src/app/(auth)/`                          | Log in, 2FA, sign up, forgot and reset password, verify email, confirm an email change, and accept an invitation. The module's emails link to these paths, so keep them |
 | `src/app/account/`                         | The account settings: password, email, sessions, and 2FA. `api-keys/` is the API keys page: copy it only with API keys on (below)                                       |
@@ -49,12 +49,28 @@ const invoices = await callApi("/v1/invoices", invoiceListSchema, {
 });
 ```
 
+## Leaving out what a user can't use
+
+`getPermissions()` (`src/lib/auth/permissions.ts`) returns the permissions the user's app role has, from the module's `GET /v1/users/me/permissions`, once per request. Use it to leave out a link, a button, or a choice the user would only be refused:
+
+```tsx
+import { can, getPermissions } from "@/lib/auth/permissions";
+
+const permissions = await getPermissions();
+return (
+  <>{can(permissions, "invoices:delete") && <DeleteInvoiceButton id={id} />}</>
+);
+```
+
+It's never the check. Every route in the Go API still asks for its own permission, so a server action keeps showing the Go API's refusal for anything left in. Organization roles aren't included.
+
 ## API keys
 
 For projects that turn on the auth module's API keys (`Config.APIKeyPermissions`, [docs/api.md §18](../../docs/api.md)). `/account/api-keys` lists the user's keys, makes one with their password and, with 2FA on, a code, shows it once, and revokes them.
 
 - Copy `src/app/account/api-keys/`, `src/components/auth/api-key-forms.tsx`, and `src/lib/auth/api-keys.ts`, with the current `src/lib/auth/account-actions.ts`, `src/lib/auth/form-state.ts`, and `src/lib/api/schemas.ts`.
-- Set `API_KEY_PERMISSIONS` in `src/lib/auth/api-keys.ts` to the permissions in `Config.APIKeyPermissions`, each with a label. The page offers those; the Go API checks each again, and refuses any the user's role lacks.
+- Copy `src/lib/auth/permissions.ts` too: the page asks it what the user's role has.
+- Set `API_KEY_PERMISSIONS` in `src/lib/auth/api-keys.ts` to the permissions in `Config.APIKeyPermissions`, each with a label. The page offers a user only the ones their role has, and a role with none sees a line saying it can't make keys, with their existing keys still listed. The Go API checks each permission again.
 - Without keys, leave the page out and drop its link from `src/app/account/layout.tsx`: the Go API has no key endpoints, so the page would fail.
 
 ## Settings

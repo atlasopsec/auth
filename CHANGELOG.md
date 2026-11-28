@@ -4,6 +4,14 @@ What changed in each release of `github.com/atlasopsec/auth`. The Next.js templa
 
 The exported Go API and the HTTP endpoints follow [semantic versioning](https://semver.org): a minor release only adds, and anything removed or changed waits for the next major version.
 
+## v1.14.0
+
+A user's own permissions. No migrations. See [docs/api.md §19](docs/api.md).
+
+### Added
+
+- `GET /v1/users/me/permissions`, with a session only: the permissions the caller's app role has now, as `{ "data": [{ "name": ... }], "next_cursor": null }`. A role with `*` lists each permission a role in `Config.AppRoles` names. It's for a web app to leave out what the user can't use, and never the check. Projects that wrote their own endpoint for this can use it instead.
+
 ## v1.13.0
 
 API keys, for machines that call a project's API. Off unless `Config.APIKeyPermissions` is set. **Run `Migrate` before deploying:** migration `00018` adds the table `auth.api_keys` and changes nothing existing. See [docs/api.md §18](docs/api.md).
