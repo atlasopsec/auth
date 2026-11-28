@@ -2,6 +2,13 @@
 
 Changes to the Next.js template. Projects that copied it can check here what to copy again.
 
+## 0.7.0
+
+Works with the auth module's `v1.5.0` and later; the API keys page needs `v1.14.0`, for `GET /v1/users/me/permissions`. Every copied file's header comment now says 0.7.0, but files not named here are otherwise unchanged.
+
+- **Added:** `getPermissions` and `can` in the new `src/lib/auth/permissions.ts`: the permissions the user's app role has, from the Go API, to leave out what they can't use. Never the check: the Go API still checks every call. See "Leaving out what a user can't use" in the README. Copy it and `src/lib/api/schemas.ts`.
+- **Fixed:** the API keys page offered every permission in `API_KEY_PERMISSIONS`, even to a user whose role had none of them, and the Go API then refused the key. It now offers only the ones the user's role has (`offeredApiKeyPermissions`), and a role with none sees "Your role can't make API keys." instead of the form. Their existing keys are still listed, with Revoke. `CreateApiKeyForm` now takes the `permissions` to offer. Copy `src/app/account/api-keys/page.tsx`, `src/components/auth/api-key-forms.tsx`, and `src/lib/auth/api-keys.ts`, keeping your `API_KEY_PERMISSIONS`.
+
 ## 0.6.0
 
 Works with the auth module's `v1.5.0` and later; the API keys page needs `v1.13.0` with `Config.APIKeyPermissions` set. Every copied file's header comment now says 0.6.0, but files not named here are otherwise unchanged.

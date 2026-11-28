@@ -1685,3 +1685,28 @@ auth.api_keys   id, user_id, name, key_hash bytea unique, hint, permissions text
 - Keys for `RequireOrg` routes. They can come through the same membership check §17 relies on.
 - Limiting a key to an IP range: an optional column later.
 - Service accounts. Revisit if a creator leaving ever breaks an integration.
+
+## 19. A user's own permissions (v1.14.0)
+
+A web app needs to know what the user may do before they try: to leave a button out, or offer only some choices, such as which permissions a new API key may carry (§18). Without it, each project wrote its own endpoint for this, out of `Can`.
+
+### The endpoint
+
+| Endpoint | Purpose | Requires |
+|---|---|---|
+| `GET /v1/users/me/permissions` | The permissions the caller's app role has now | A session |
+
+The answer is `{ "data": [{ "name": "invoices:read" }, ...], "next_cursor": null }`: every permission a role in `AppRoles` names by name, that the caller's role has, sorted. All of them, so `next_cursor` is always `null`.
+
+- **A role with `*`** gets each permission a role names, never `*` itself. Those are all the permissions that matter: `Require` panics on a permission no role names.
+- **No role,** or one that's stored but no longer in `AppRoles`, gets `[]`, as it gets nothing from `Require`.
+- **It's read on every request,** like `Require`'s check (§7), so a change of role shows at once.
+- **A session only,** through `Authenticated`: an API key gets `401`, so a key's holder can't learn what its owner may do. A user who must set up 2FA gets `403 two_factor_setup_required` first.
+
+### What it isn't (Decision)
+
+- **Never the check.** Every route still asks `Require` for its own permission, so a client that ignores the answer, or changes it, gains nothing. The answer only saves the user a refusal.
+- **Not organization roles.** What a member may do in one organization is a separate question, with its own answer per organization. If a project needs it, it comes as `GET /v1/organizations/{id}/permissions`, with the same shape, through the same membership check as `RequireOrg`.
+- **Not on `GET /v1/users/me`,** which the Next.js template calls on every page. This reads the role, so it's asked only by the pages that need it.
+
+The template's `getPermissions` (`src/lib/auth/permissions.ts`, 0.7.0) asks it, and its API keys page offers only the permissions in both `API_KEY_PERMISSIONS` and the answer.

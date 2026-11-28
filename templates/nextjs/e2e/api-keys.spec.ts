@@ -4,10 +4,11 @@ import { PASSWORD, field, newEmail, newIP, verifiedUser } from "./helpers";
 
 test.use({ extraHTTPHeaders: { "x-real-ip": newIP() } });
 
-// The example API offers "reports:read" to keys, but a new user has no app
-// role, so the Go API refuses the key: the page shows why, next to the
-// permissions, and no key. A key being made is covered by the unit tests.
-test("the API keys page lists keys and shows the Go API's refusal", async ({
+// The example API lets keys carry "reports:read", but a new user has no app
+// role, so they can't give a key anything: the page lists their keys and
+// says so, with no form. The form, and a key being made, are covered by
+// the unit tests.
+test("the API keys page lists keys and offers no form to a role without key permissions", async ({
   page,
   request,
 }) => {
@@ -24,15 +25,11 @@ test("the API keys page lists keys and shows the Go API's refusal", async ({
   await expect(page).toHaveURL("/account/api-keys");
   await expect(page.getByText("No keys yet.")).toBeVisible();
 
-  await field(page, "Name").fill("Nightly sync");
-  await page.getByRole("checkbox", { name: "Read reports" }).check();
-  await page.getByLabel("Expires after").selectOption("30");
-  await field(page, "Current password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create key" }).click();
-
-  await expect(page.getByText(/keys may carry/)).toBeVisible();
-  await expect(page.getByText(/won't be shown again/)).toHaveCount(0);
-  await expect(field(page, "Name")).toHaveValue("Nightly sync");
+  await expect(page.getByText("Your role can't make API keys.")).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Read reports" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create key" })).toHaveCount(0);
 });
 
 test("a logged-out visitor is sent to log in", async ({ page }) => {

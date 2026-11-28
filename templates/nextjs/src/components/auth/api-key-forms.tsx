@@ -1,6 +1,6 @@
 "use client";
 
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.6.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
 import { useActionState, useId } from "react";
 
 import { Field, FormMessage } from "@/components/auth/field";
@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { createApiKey, revokeApiKey } from "@/lib/auth/account-actions";
 import {
   API_KEY_LIFETIMES,
-  API_KEY_PERMISSIONS,
   DEFAULT_API_KEY_LIFETIME,
+  type ApiKeyPermission,
 } from "@/lib/auth/api-keys";
 import type { FormState } from "@/lib/auth/form-state";
 
@@ -37,15 +37,27 @@ export function NewApiKey({ apiKey }: { apiKey: string }) {
   );
 }
 
-// CreateApiKeyForm makes an API key. twoFactor says whether to ask for a
-// code: the Go API needs one when the user has 2FA on.
-export function CreateApiKeyForm({ twoFactor }: { twoFactor: boolean }) {
+// CreateApiKeyForm makes an API key. permissions are what it offers: the
+// ones keys may carry that the user's role has (offeredApiKeyPermissions).
+// With none, the user can't make a key, so it says so instead of offering a
+// form the Go API would refuse. twoFactor says whether to ask for a code:
+// the Go API needs one when the user has 2FA on.
+export function CreateApiKeyForm({
+  permissions,
+  twoFactor,
+}: {
+  permissions: readonly ApiKeyPermission[];
+  twoFactor: boolean;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     createApiKey,
     {},
   );
   const lifetimeId = useId();
   const permissionsError = useId();
+  if (permissions.length === 0) {
+    return <p>Your role can&apos;t make API keys.</p>;
+  }
   if (state.apiKey) {
     return <NewApiKey apiKey={state.apiKey} />;
   }
@@ -66,7 +78,7 @@ export function CreateApiKeyForm({ twoFactor }: { twoFactor: boolean }) {
         aria-describedby={errors.permissions ? permissionsError : undefined}
       >
         <legend className="text-sm font-medium">Permissions</legend>
-        {API_KEY_PERMISSIONS.map((p) => (
+        {permissions.map((p) => (
           <label key={p.value} className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="permissions" value={p.value} />
             {p.label}

@@ -240,6 +240,9 @@ type Auth struct {
 	breach         breachChecker
 	orgRoles       rbac.Roles
 	appRoles       rbac.Roles
+	// appPerms are the permissions AppRoles name, sorted; see
+	// namedPermissions.
+	appPerms       []rbac.Permission
 	twoFactorRoles []string
 	// privilegedPerms make a custom organization role privileged; see
 	// privilegedPermissions.
@@ -327,6 +330,7 @@ func New(cfg Config) (*Auth, error) {
 		emails:           cfg.Emails,
 		orgRoles:         cfg.OrgRoles,
 		appRoles:         cfg.AppRoles,
+		appPerms:         namedPermissions(cfg.AppRoles),
 		twoFactorRoles:   append([]string(nil), cfg.TwoFactorRoles...),
 		privilegedPerms:  privilegedPermissions(cfg.OrgRoles, cfg.TwoFactorRoles),
 

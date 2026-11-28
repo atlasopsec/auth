@@ -86,6 +86,40 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /v1/users/me/permissions:
+    get:
+      operationId: listMyPermissions
+      summary: My app permissions
+      description: >
+        Which of the permissions the project's app roles (`Config.AppRoles`)
+        name the logged-in user's app role has now, sorted. A role with
+        every permission (`*`) gets each of them by name, never `*`. A user
+        with no role gets none. It's for a client to leave out what the
+        user can't use, never the check: every route still asks for its own
+        permission. Organization roles aren't included. Needs a session; an
+        API key gets `401`. See docs/api.md §19.
+      tags: [users]
+      responses:
+        "200":
+          description: The permissions, all of them. There's never a next page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [name]
+                      properties:
+                        name: { type: string, description: "A permission, as `resource:action`." }
+                  next_cursor: { type: "null" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/TwoFactorSetupRequired" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /v1/sessions:
     post:
       operationId: logIn
