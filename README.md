@@ -102,6 +102,8 @@ For machines that call the project's API, such as a tool pulling a list every ho
 
 `GET /v1/users/me/permissions` lists the permissions the logged-in user's app role has, so a web app can leave out what they can't use. It's never the check: every route still asks `Require`. See [docs/api.md §19](docs/api.md).
 
+A project that shows who did something, such as the author of a record its own table points at with `auth.users(id)`, looks the users up from code with `Users`, a page at a time, never by reading the `auth` schema. There's no endpoint for it: who may see another user's email is the project's decision. See [docs/api.md §20](docs/api.md).
+
 ## Next.js template
 
 [`templates/nextjs`](templates/nextjs/README.md) is the web half: the session cookie, `proxy.ts`, a session helper, the login, 2FA, and sign-up pages, and the pages the module's emails link to. Projects copy its auth parts into their own Next.js app.

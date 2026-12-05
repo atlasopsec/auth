@@ -129,6 +129,39 @@ func (q *Queries) GetUserWithTwoFactor(ctx context.Context, arg GetUserWithTwoFa
 	return i, err
 }
 
+const listUsersByIDs = `-- name: ListUsersByIDs :many
+SELECT id, email, email_verified_at, password_hash, two_factor_required, created_at, updated_at FROM auth.users WHERE id = ANY ($1::uuid[])
+`
+
+// The users with these IDs. An ID with no user is left out.
+func (q *Queries) ListUsersByIDs(ctx context.Context, ids []uuid.UUID) ([]AuthUser, error) {
+	rows, err := q.db.Query(ctx, listUsersByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuthUser
+	for rows.Next() {
+		var i AuthUser
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.EmailVerifiedAt,
+			&i.PasswordHash,
+			&i.TwoFactorRequired,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailVerified = `-- name: MarkEmailVerified :exec
 UPDATE auth.users
 SET email_verified_at = coalesce(email_verified_at, $1), updated_at = $1
