@@ -1710,3 +1710,29 @@ The answer is `{ "data": [{ "name": "invoices:read" }, ...], "next_cursor": null
 - **Not on `GET /v1/users/me`,** which the Next.js template calls on every page. This reads the role, so it's asked only by the pages that need it.
 
 The template's `getPermissions` (`src/lib/auth/permissions.ts`, 0.7.0) asks it, and its API keys page offers only the permissions in both `API_KEY_PERMISSIONS` and the answer.
+
+---
+
+## 20. Looking users up (v1.15.0)
+
+A project's own tables point at `auth.users(id)` to say who did something, such as who wrote a record. To show that person as more than an ID, the project needs their email, and the `auth` schema is the module's, never read by a project's own SQL.
+
+```go
+const MaxUserLookup = 100
+
+var ErrTooManyUsers = errors.New("auth: too many users to look up at once")
+
+func (a *Auth) Users(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]User, error)
+```
+
+- **One query a call,** made for a page of a project's list: collect the page's user IDs, ask once, and look each up in the map. IDs may repeat; more than `MaxUserLookup` different ones is `ErrTooManyUsers`, since a page is at most 100 rows. No IDs is an empty map, without a query.
+- **An ID with no user is left out,** whether the account was deleted or the ID was never one, so check each is there. A column that's set null when its user is deleted (`ON DELETE SET NULL`) still has a moment between reading the row and asking here.
+- **It returns `User`,** which never holds a password hash or a token: the ID, the email, whether it's verified, and when the account was made.
+
+### Who may see it (Decision)
+
+No endpoint, like the other calls from code (§12): an email is personal data, and which of a project's users may see another's is the project's decision, made behind its own permission. A project that shows it says so in its own record of personal data.
+
+### Database
+
+No changes.

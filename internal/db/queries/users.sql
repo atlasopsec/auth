@@ -47,3 +47,7 @@ UPDATE auth.users SET two_factor_required = @required, updated_at = @now WHERE i
 -- name: RehashPassword :execrows
 UPDATE auth.users SET password_hash = @new_hash, updated_at = @now
 WHERE id = @id AND password_hash = @old_hash;
+
+-- The users with these IDs. An ID with no user is left out.
+-- name: ListUsersByIDs :many
+SELECT * FROM auth.users WHERE id = ANY (@ids::uuid[]);

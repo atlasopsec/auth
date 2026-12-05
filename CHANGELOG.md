@@ -4,6 +4,14 @@ What changed in each release of `github.com/atlasopsec/auth`. The Next.js templa
 
 The exported Go API and the HTTP endpoints follow [semantic versioning](https://semver.org): a minor release only adds, and anything removed or changed waits for the next major version.
 
+## v1.15.0
+
+Looking users up by ID, from code. No migrations. See [docs/api.md §20](docs/api.md).
+
+### Added
+
+- `Users(ctx, ids)`: the users with these IDs, keyed by ID, for a project's own pages that show who did something. An ID with no user is left out. At most `MaxUserLookup` (100) different IDs a call, or `ErrTooManyUsers`. There's no endpoint: who may see another user's email is the project's to decide.
+
 ## v1.14.0
 
 A user's own permissions. No migrations. See [docs/api.md §19](docs/api.md).
