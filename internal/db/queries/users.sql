@@ -51,3 +51,16 @@ WHERE id = @id AND password_hash = @old_hash;
 -- The users with these IDs. An ID with no user is left out.
 -- name: ListUsersByIDs :many
 SELECT * FROM auth.users WHERE id = ANY (@ids::uuid[]);
+
+-- A page of users after an ID, in ID order (the order they were made in,
+-- since IDs are UUIDv7), each with their app role (NULL for none) and
+-- whether they have 2FA on.
+-- name: ListUsersAfter :many
+SELECT sqlc.embed(u),
+    r.role AS app_role,
+    EXISTS (SELECT 1 FROM auth.totp_secrets t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)::boolean AS two_factor_enabled
+FROM auth.users u
+LEFT JOIN auth.user_roles r ON r.user_id = u.id
+WHERE u.id > @after
+ORDER BY u.id
+LIMIT @max_rows;

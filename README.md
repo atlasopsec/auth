@@ -104,6 +104,8 @@ For machines that call the project's API, such as a tool pulling a list every ho
 
 A project that shows who did something, such as the author of a record its own table points at with `auth.users(id)`, looks the users up from code with `Users`, a page at a time, never by reading the `auth` schema. There's no endpoint for it: who may see another user's email is the project's decision. See [docs/api.md §20](docs/api.md).
 
+A project's own admin page lists every user, with their app role and whether 2FA is on, with `ListUsers`, a page at a time. A project that keeps its own invitations gives an invited person their starting role with `Hooks.AppRoleFor`, in the transaction that creates them. See [docs/api.md §21](docs/api.md).
+
 ## Next.js template
 
 [`templates/nextjs`](templates/nextjs/README.md) is the web half: the session cookie, `proxy.ts`, a session helper, the login, 2FA, and sign-up pages, and the pages the module's emails link to. Projects copy its auth parts into their own Next.js app.

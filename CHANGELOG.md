@@ -4,6 +4,15 @@ What changed in each release of `github.com/atlasopsec/auth`. The Next.js templa
 
 The exported Go API and the HTTP endpoints follow [semantic versioning](https://semver.org): a minor release only adds, and anything removed or changed waits for the next major version.
 
+## v1.16.0
+
+A new user's starting app role, and listing users, from code. No migrations. See [docs/api.md §21](docs/api.md).
+
+### Added
+
+- `Hooks.AppRoleFor`: returns the app role a new user starts with, read from a project's own rows (such as an invitation it keeps). It runs wherever `OnUserCreated` does, just after it and in the same transaction, and the role is given in that transaction, so the user never exists without it. It's recorded as `app_role_changed` once the user is created. Returning `ErrSignUpNotAllowed` refuses the sign-up, as from `OnUserCreated`; any other error, or a role not in `Config.AppRoles`, fails it.
+- `ListUsers(ctx, after, limit)`: a page of users in the order their accounts were made, each a `UserSummary` with their app role and whether they have 2FA on, for a project's own page of its users. At most `MaxUserLookup` (100) a page. There's no endpoint.
+
 ## v1.15.0
 
 Looking users up by ID, from code. No migrations. See [docs/api.md §20](docs/api.md).

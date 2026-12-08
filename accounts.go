@@ -71,9 +71,10 @@ type UserChanges struct {
 // CreateUser creates a user from code, with a verified email and an
 // optional existing password hash. It's for projects moving their accounts
 // from another system, and for admin tooling; there's no endpoint for it.
-// Hooks.OnUserCreated runs in the same transaction, as at sign-up; if it
-// fails, nothing is created and its error is returned. No email is sent.
-// by is who's making the change, for the security event log.
+// Hooks.OnUserCreated and Hooks.AppRoleFor run in the same transaction, as
+// at sign-up; if either fails, nothing is created and its error is
+// returned. No email is sent. by is who's making the change, for the
+// security event log.
 func (a *Auth) CreateUser(ctx context.Context, u NewUser, by Actor) (User, error) {
 	email := strings.TrimSpace(u.Email)
 	if !validStoredEmail(email) {
@@ -92,6 +93,7 @@ func (a *Auth) CreateUser(ctx context.Context, u NewUser, by Actor) (User, error
 	}
 
 	var created User
+	var role string
 	err = a.withTx(ctx, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		now := a.now().UTC().Truncate(time.Microsecond)
@@ -107,18 +109,15 @@ func (a *Auth) CreateUser(ctx context.Context, u NewUser, by Actor) (User, error
 		}
 		row.EmailVerifiedAt = &now
 		created = userFromRow(row)
-		if a.hooks.OnUserCreated != nil {
-			if err := a.hooks.OnUserCreated(ctx, tx, created); err != nil {
-				return fmt.Errorf("OnUserCreated hook: %w", err)
-			}
-		}
-		return nil
+		role, err = a.userCreated(ctx, tx, created)
+		return err
 	})
 	if err != nil {
 		return User{}, accountError("creating user", err)
 	}
 	a.log.InfoContext(ctx, "auth: user created from code", slog.String("user_id", id.String()))
 	a.adminEvent(ctx, by, Event{Type: EventUserCreated, UserID: &id})
+	a.recordStartingRole(ctx, by, id, role)
 	return created, nil
 }
 

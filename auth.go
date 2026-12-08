@@ -209,6 +209,20 @@ type Hooks struct {
 	// its cancellation, and a failure can't change the 202 already sent.
 	OnUserCreated func(ctx context.Context, tx pgx.Tx, u User) error
 
+	// AppRoleFor gives a new user the app role they start with. It runs
+	// wherever OnUserCreated does (sign-up, sign-up with a provider, and
+	// CreateUser), just after it, in the same transaction, and returns a
+	// role from Config.AppRoles, or "" for none. The role is given in that
+	// transaction, so the user never exists without it, and it's recorded
+	// as app_role_changed once the user is created. It's for a project that
+	// decides a new user's role from its own rows, such as an invitation it
+	// keeps. Read through tx, and keep it quick, as for OnUserCreated.
+	//
+	// Returning ErrSignUpNotAllowed refuses the sign-up, as from
+	// OnUserCreated. Any other error, or a role that isn't in
+	// Config.AppRoles, fails it.
+	AppRoleFor func(ctx context.Context, tx pgx.Tx, u User) (string, error)
+
 	// OnEvent runs after each security event is recorded, for projects
 	// that also want auth events in their own tools, such as alerting or
 	// Sentry. It runs in the request, so keep it quick and hand slow work

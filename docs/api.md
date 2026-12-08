@@ -1736,3 +1736,36 @@ No endpoint, like the other calls from code (§12): an email is personal data, a
 ### Database
 
 No changes.
+
+## 21. A new user's role, and listing users (v1.16.0)
+
+A project that invites people itself, in a workspace with no organizations, keeps its invitations in its own tables, says through `OnUserCreated` who may sign up, and wants an invited person to start with the role they were invited with. `SetAppRole` can't do that from the hook: it runs in a transaction of its own, which can't see the user the sign-up transaction hasn't committed yet. And an admin page of the project's users needs every user, not the ones a project's own rows point at (§20).
+
+```go
+type Hooks struct {
+	// ...
+	AppRoleFor func(ctx context.Context, tx pgx.Tx, u User) (string, error)
+}
+
+type UserSummary struct {
+	User
+	AppRole          string // "" for none
+	TwoFactorEnabled bool
+}
+
+func (a *Auth) ListUsers(ctx context.Context, after uuid.UUID, limit int) ([]UserSummary, error)
+```
+
+- **`AppRoleFor` runs wherever `OnUserCreated` does,** for an email sign-up, a sign-up with a provider, and `CreateUser`, just after `OnUserCreated` and in the same transaction. It reads the project's rows through `tx`, and returns a role from `Config.AppRoles`, or `""` for none. The role is given in that transaction, so the user is never created without it, and an invitation and the account it was for can be settled together.
+- **Refusing works as from `OnUserCreated`:** `ErrSignUpNotAllowed` undoes the sign-up and answers as an accepted one does in verify first mode, so it reveals nothing. Any other error, or a role that isn't in `Config.AppRoles`, fails the sign-up as a hook error does: a project bug, logged as an error.
+- **It's recorded as `app_role_changed`** with metadata `role`, once the user is created, as `SetAppRole` records it. A sign-up has no actor; `CreateUser` gives its `by`. No role records nothing.
+- **`ListUsers` pages by ID,** which is the order accounts were made in, since IDs are UUIDv7: `uuid.Nil` for the first page, then the last user's ID. A limit under 1 or over `MaxUserLookup` asks for `MaxUserLookup`, the API standard's largest page. A page shorter than the limit is the last. One query a page.
+- **`UserSummary` never holds a password hash or a token,** as `User` doesn't: who the user is, their app role, and whether 2FA is on (set up and confirmed).
+
+### Who may see it (Decision)
+
+As for `Users` (§20): no endpoint. A list of every user's email and role is personal data, and only a project's own admin permission decides who sees it.
+
+### Database
+
+No changes.
