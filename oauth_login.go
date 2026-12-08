@@ -273,6 +273,7 @@ func (a *Auth) writeOAuthLogin(w http.ResponseWriter, r *http.Request, provider 
 	switch {
 	case res.created:
 		a.logEvent(r, "auth: user signed up with "+provider, res.user.ID)
+		a.recordStartingRole(r.Context(), Actor{}, res.user.ID, res.appRole)
 	case res.linked:
 		a.logEvent(r, "auth: "+provider+" linked by verified email", res.user.ID)
 	}
@@ -349,6 +350,8 @@ type oauthResult struct {
 	created  bool
 	linked   bool
 	tookBack bool
+	// appRole is the role AppRoleFor gave a created user, if any.
+	appRole string
 }
 
 // oauthLogIn finds or creates the user a provider identified, then starts
@@ -514,7 +517,7 @@ func (a *Auth) takeBack(ctx context.Context, tx pgx.Tx, userID uuid.UUID, now ti
 }
 
 // createOAuthUser creates a user with a provider-verified email and no
-// password, and runs OnUserCreated.
+// password, and runs OnUserCreated and AppRoleFor.
 func (a *Auth) createOAuthUser(ctx context.Context, tx pgx.Tx, email string, now time.Time, res *oauthResult) (uuid.UUID, error) {
 	q := db.New(tx)
 	id, err := uuid.NewV7()
@@ -528,14 +531,13 @@ func (a *Auth) createOAuthUser(ctx context.Context, tx pgx.Tx, email string, now
 	if err := q.MarkEmailVerified(ctx, db.MarkEmailVerifiedParams{ID: id, Now: now}); err != nil {
 		return uuid.UUID{}, fmt.Errorf("marking email verified: %w", err)
 	}
-	if a.hooks.OnUserCreated != nil {
-		u := userFromRow(row)
-		u.EmailVerified = true
-		if err := a.hooks.OnUserCreated(ctx, tx, u); err != nil {
-			return uuid.UUID{}, fmt.Errorf("OnUserCreated hook: %w", err)
-		}
+	u := userFromRow(row)
+	u.EmailVerified = true
+	role, err := a.userCreated(ctx, tx, u)
+	if err != nil {
+		return uuid.UUID{}, err
 	}
-	res.created = true
+	res.created, res.appRole = true, role
 	return id, nil
 }
 

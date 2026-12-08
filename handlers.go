@@ -242,9 +242,9 @@ type createdUser struct {
 	session      session.Session
 }
 
-// createUser creates the user, runs OnUserCreated, creates their email
-// verification token and, with AllowUnverifiedLogin, their first session
-// with meta, all in one transaction.
+// createUser creates the user, runs OnUserCreated and AppRoleFor, creates
+// their email verification token and, with AllowUnverifiedLogin, their
+// first session with meta, all in one transaction.
 func (a *Auth) createUser(ctx context.Context, email, hash string, meta session.Meta) (createdUser, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -272,10 +272,9 @@ func (a *Auth) createUser(ctx context.Context, email, hash string, meta session.
 	}
 	c := createdUser{user: userFromRow(row)}
 
-	if a.hooks.OnUserCreated != nil {
-		if err := a.hooks.OnUserCreated(ctx, tx, c.user); err != nil {
-			return createdUser{}, fmt.Errorf("OnUserCreated hook: %w", err)
-		}
+	role, err := a.userCreated(ctx, tx, c.user)
+	if err != nil {
+		return createdUser{}, err
 	}
 
 	tok, t, err := emailtoken.NewManager(tx, a.now).Create(ctx, c.user.ID, emailtoken.VerifyEmail, "")
@@ -293,6 +292,7 @@ func (a *Auth) createUser(ctx context.Context, email, hash string, meta session.
 	if err := tx.Commit(ctx); err != nil {
 		return createdUser{}, fmt.Errorf("committing sign-up: %w", err)
 	}
+	a.recordStartingRole(ctx, Actor{}, c.user.ID, role)
 	return c, nil
 }
 

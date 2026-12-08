@@ -129,6 +129,61 @@ func (q *Queries) GetUserWithTwoFactor(ctx context.Context, arg GetUserWithTwoFa
 	return i, err
 }
 
+const listUsersAfter = `-- name: ListUsersAfter :many
+SELECT u.id, u.email, u.email_verified_at, u.password_hash, u.two_factor_required, u.created_at, u.updated_at,
+    r.role AS app_role,
+    EXISTS (SELECT 1 FROM auth.totp_secrets t WHERE t.user_id = u.id AND t.confirmed_at IS NOT NULL)::boolean AS two_factor_enabled
+FROM auth.users u
+LEFT JOIN auth.user_roles r ON r.user_id = u.id
+WHERE u.id > $1
+ORDER BY u.id
+LIMIT $2
+`
+
+type ListUsersAfterParams struct {
+	After   uuid.UUID
+	MaxRows int32
+}
+
+type ListUsersAfterRow struct {
+	AuthUser         AuthUser
+	AppRole          *string
+	TwoFactorEnabled bool
+}
+
+// A page of users after an ID, in ID order (the order they were made in,
+// since IDs are UUIDv7), each with their app role (NULL for none) and
+// whether they have 2FA on.
+func (q *Queries) ListUsersAfter(ctx context.Context, arg ListUsersAfterParams) ([]ListUsersAfterRow, error) {
+	rows, err := q.db.Query(ctx, listUsersAfter, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUsersAfterRow
+	for rows.Next() {
+		var i ListUsersAfterRow
+		if err := rows.Scan(
+			&i.AuthUser.ID,
+			&i.AuthUser.Email,
+			&i.AuthUser.EmailVerifiedAt,
+			&i.AuthUser.PasswordHash,
+			&i.AuthUser.TwoFactorRequired,
+			&i.AuthUser.CreatedAt,
+			&i.AuthUser.UpdatedAt,
+			&i.AppRole,
+			&i.TwoFactorEnabled,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsersByIDs = `-- name: ListUsersByIDs :many
 SELECT id, email, email_verified_at, password_hash, two_factor_required, created_at, updated_at FROM auth.users WHERE id = ANY ($1::uuid[])
 `
