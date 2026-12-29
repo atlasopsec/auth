@@ -26,6 +26,31 @@ describe("CreateApiKeyForm", () => {
     expect(screen.getByRole("button", { name: "Create key" })).toBeVisible();
   });
 
+  it("starts the only permission ticked", () => {
+    render(
+      <CreateApiKeyForm
+        permissions={[{ value: "exports:read", label: "Take exports" }]}
+        twoFactor={false}
+      />,
+    );
+    expect(screen.getByRole("checkbox")).toBeChecked();
+  });
+
+  it("starts none ticked when there's a choice", () => {
+    render(
+      <CreateApiKeyForm
+        permissions={[
+          { value: "exports:read", label: "Take exports" },
+          { value: "reports:read", label: "Read reports" },
+        ]}
+        twoFactor={false}
+      />,
+    );
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box).not.toBeChecked();
+    }
+  });
+
   it("says the role can't make keys, with no form, when there are none", () => {
     render(<CreateApiKeyForm permissions={[]} twoFactor={true} />);
 

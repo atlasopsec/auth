@@ -23,7 +23,7 @@ test("the API keys page lists keys and offers no form to a role without key perm
   await page.goto("/account");
   await page.getByRole("link", { name: "API keys" }).click();
   await expect(page).toHaveURL("/account/api-keys");
-  await expect(page.getByText("No keys yet.")).toBeVisible();
+  await expect(page.getByText("You have no keys.")).toBeVisible();
 
   await expect(page.getByText("Your role can't make API keys.")).toBeVisible();
   await expect(
