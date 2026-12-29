@@ -1,6 +1,6 @@
 "use client";
 
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.8.0.
 import { useActionState, useId } from "react";
 
 import { Field, FormMessage } from "@/components/auth/field";
@@ -40,7 +40,8 @@ export function NewApiKey({ apiKey }: { apiKey: string }) {
 // CreateApiKeyForm makes an API key. permissions are what it offers: the
 // ones keys may carry that the user's role has (offeredApiKeyPermissions).
 // With none, the user can't make a key, so it says so instead of offering a
-// form the Go API would refuse. twoFactor says whether to ask for a code:
+// form the Go API would refuse. The only one offered starts ticked, since a
+// key without it could do nothing. twoFactor says whether to ask for a code:
 // the Go API needs one when the user has 2FA on.
 export function CreateApiKeyForm({
   permissions,
@@ -80,7 +81,12 @@ export function CreateApiKeyForm({
         <legend className="text-sm font-medium">Permissions</legend>
         {permissions.map((p) => (
           <label key={p.value} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="permissions" value={p.value} />
+            <input
+              type="checkbox"
+              name="permissions"
+              value={p.value}
+              defaultChecked={permissions.length === 1}
+            />
             {p.label}
           </label>
         ))}

@@ -1,9 +1,9 @@
 "use client";
 
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.8.0.
 import { useActionState } from "react";
 
-import { Field, FormMessage } from "@/components/auth/field";
+import { Field, FormMessage, NewPasswordField } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import {
   changePassword,
@@ -28,12 +28,9 @@ export function ChangePasswordForm() {
         required
         error={state.fieldErrors?.current_password}
       />
-      <Field
+      <NewPasswordField
         name="new_password"
         label="New password"
-        type="password"
-        autoComplete="new-password"
-        required
         error={state.fieldErrors?.new_password}
       />
       {state.done ? (

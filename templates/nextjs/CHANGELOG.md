@@ -2,6 +2,15 @@
 
 Changes to the Next.js template. Projects that copied it can check here what to copy again.
 
+## 0.8.0
+
+Works with the auth module's `v1.5.0` and later; the API keys page needs `v1.14.0`. Every copied file's header comment now says 0.8.0, but files not named here are otherwise unchanged.
+
+- **Fixed:** the two-factor page offered "Turn it off" to a user who must use 2FA, and the Go API then refused it. It now says their account requires it, and keeps the recovery codes. Copy `src/app/account/two-factor/page.tsx`.
+- **Fixed:** the API keys page said "No keys yet." to a role that can't make one. It now says "You have no keys." Copy `src/app/account/api-keys/page.tsx`.
+- **Changed:** a new API key's permission starts ticked when it's the only one offered, since a key without it could do nothing. With more than one, none is ticked. Copy `src/components/auth/api-key-forms.tsx`.
+- **Added:** every form that sets a password says "At least 12 characters." under the field, and the browser holds it to that (`minLength`), rather than the rule showing only after sending. That's the new `NewPasswordField`, and `Field` takes a `hint`. Copy `src/components/auth/field.tsx`, `sign-up-form.tsx`, `account-forms.tsx`, and `link-forms.tsx`.
+
 ## 0.7.0
 
 Works with the auth module's `v1.5.0` and later; the API keys page needs `v1.14.0`, for `GET /v1/users/me/permissions`. Every copied file's header comment now says 0.7.0, but files not named here are otherwise unchanged.

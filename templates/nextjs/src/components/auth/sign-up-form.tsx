@@ -1,9 +1,9 @@
 "use client";
 
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.8.0.
 import { useActionState } from "react";
 
-import { Field, FormMessage } from "@/components/auth/field";
+import { Field, FormMessage, NewPasswordField } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import { signUp } from "@/lib/auth/actions";
 import type { FormState } from "@/lib/auth/form-state";
@@ -24,12 +24,9 @@ export function SignUpForm() {
         defaultValue={state.values?.email}
         error={state.fieldErrors?.email}
       />
-      <Field
+      <NewPasswordField
         name="password"
         label="Password"
-        type="password"
-        autoComplete="new-password"
-        required
         error={state.fieldErrors?.password}
       />
       <FormMessage message={state.message} />

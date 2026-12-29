@@ -1,4 +1,4 @@
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.8.0.
 import {
   CreateApiKeyForm,
   RevokeApiKeyButton,
@@ -23,6 +23,7 @@ export default async function ApiKeysPage() {
     }),
     getPermissions(),
   ]);
+  const offered = offeredApiKeyPermissions(permissions);
   return (
     <>
       <h1 className="text-2xl font-semibold">API keys</h1>
@@ -34,7 +35,8 @@ export default async function ApiKeysPage() {
       <section className="grid gap-4">
         <h2 className="text-lg font-semibold">Your keys</h2>
         {keys.length === 0 ? (
-          <p>No keys yet.</p>
+          // "Yet" only for someone who can make one.
+          <p>{offered.length > 0 ? "No keys yet." : "You have no keys."}</p>
         ) : (
           <ul className="grid gap-4">
             {keys.map((k) => (
@@ -47,7 +49,7 @@ export default async function ApiKeysPage() {
       <section className="grid gap-4">
         <h2 className="text-lg font-semibold">New key</h2>
         <CreateApiKeyForm
-          permissions={offeredApiKeyPermissions(permissions)}
+          permissions={offered}
           twoFactor={session.two_factor_enabled}
         />
       </section>

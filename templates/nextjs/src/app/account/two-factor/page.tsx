@@ -1,4 +1,4 @@
-// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.7.0.
+// From the auth module's Next.js template (github.com/atlasopsec/auth, templates/nextjs), version 0.8.0.
 import { LogOutButton } from "@/components/auth/log-out-button";
 import {
   RegenerateRecoveryCodes,
@@ -41,7 +41,15 @@ export default async function TwoFactorSettingsPage() {
       </section>
       <section className="grid gap-4">
         <h2 className="text-lg font-semibold">Turn it off</h2>
-        <TurnOffTwoFactor />
+        {session.two_factor_required ? (
+          // The Go API would refuse it.
+          <p>
+            Your account requires two-factor authentication, so it can&apos;t be
+            turned off.
+          </p>
+        ) : (
+          <TurnOffTwoFactor />
+        )}
       </section>
     </>
   );
